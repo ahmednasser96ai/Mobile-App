@@ -2067,3 +2067,269 @@ details.db-filters-card[open] .defaults-chev { transform: rotate(180deg); }
   color: #38bdf8;
   border: 1px solid rgba(56, 189, 248, 0.35);
 }
+
+/* ============================================================================
+   Motion & Polish System (60fps transform/opacity animations, RTL-aware)
+   ============================================================================ */
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+body, main {
+  overflow-x: clip;
+}
+
+/* Frosted glass depth on sticky chrome */
+.app-bar {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.94) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.bottom-nav {
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Keyframes */
+@keyframes tabSlideFromRight {
+  from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.992); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes tabSlideFromLeft {
+  from { opacity: 0; transform: translate3d(-24px, 0, 0) scale(0.992); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes cardCascadeIn {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes navIconPop {
+  0%   { transform: scale(0.84) translateY(2px); }
+  55%  { transform: scale(1.18) translateY(-2px); }
+  100% { transform: scale(1.04) translateY(-1px); }
+}
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modalBackdropOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes sheetSlideUp {
+  from { opacity: 0.4; transform: translate3d(0, 46px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sheetSlideDown {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(0, 38px, 0); }
+}
+@keyframes modalZoomIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes modalZoomOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+@keyframes authCardIn {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.965); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes panelSoftIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes toastSpringIn {
+  from { opacity: 0; transform: translate3d(-50%, 16px, 0) scale(0.92); }
+  to   { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+}
+@keyframes dbPulseGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.34); }
+  50%      { box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.14); }
+}
+@keyframes svgBlueprintIn {
+  from { opacity: 0; transform: scale(0.975); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes themeSpinPop {
+  0%   { transform: rotate(-120deg) scale(0.75); opacity: 0.6; }
+  70%  { transform: rotate(14deg) scale(1.12); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+@keyframes badgeBounce {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.12); }
+}
+
+/* Directional Tab Transitions */
+.tab-panel.active {
+  animation: panelSoftIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+.tab-panel.active.slide-from-right {
+  animation: tabSlideFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-panel.active.slide-from-left {
+  animation: tabSlideFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle cascading card entrance on tab switch (capped to top 4 cards for speed) */
+.tab-panel.active > .card:nth-child(1) { animation: cardCascadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both; }
+.tab-panel.active > .card:nth-child(2) { animation: cardCascadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
+.tab-panel.active > .card:nth-child(3) { animation: cardCascadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.10s both; }
+.tab-panel.active > .card:nth-child(n+4) { animation: cardCascadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.13s both; }
+
+/* Cap list item entrance to first 8 visible cards so large POs stay ultra-fast */
+.po-card:nth-child(-n+8),
+.db-card:nth-child(-n+8) {
+  animation: cardCascadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.po-card:nth-child(2), .db-card:nth-child(2) { animation-delay: 0.03s; }
+.po-card:nth-child(3), .db-card:nth-child(3) { animation-delay: 0.06s; }
+.po-card:nth-child(4), .db-card:nth-child(4) { animation-delay: 0.09s; }
+.po-card:nth-child(5), .db-card:nth-child(5) { animation-delay: 0.12s; }
+.po-card:nth-child(6), .db-card:nth-child(6) { animation-delay: 0.14s; }
+.po-card:nth-child(7), .db-card:nth-child(7) { animation-delay: 0.16s; }
+.po-card:nth-child(8), .db-card:nth-child(8) { animation-delay: 0.18s; }
+
+/* Bottom navigation pill & spring icon pop */
+.nav-btn {
+  position: relative;
+  overflow: hidden;
+  transition: color 0.18s ease, background 0.2s ease, transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.nav-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #38BDF8, #0EA5E9);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+}
+.nav-btn.active::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.nav-btn .ico {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+.nav-btn.active .ico {
+  animation: navIconPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.nav-btn:active {
+  transform: scale(0.92);
+}
+.nav-badge:not([hidden]) {
+  animation: badgeBounce 1.9s ease-in-out infinite;
+}
+
+/* Smooth modal / bottom-sheet open & close with frosted backdrop */
+.modal-bg.open {
+  display: flex;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: modalBackdropIn 0.22s ease-out both;
+}
+.modal-bg.open .modal-sheet {
+  animation: sheetSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+.modal-bg.closing {
+  animation: modalBackdropOut 0.19s ease-in both;
+  pointer-events: none;
+}
+.modal-bg.closing .modal-sheet {
+  animation: sheetSlideDown 0.19s ease-in both;
+}
+@media (min-width: 680px) {
+  .modal-bg.open .modal-sheet {
+    animation: modalZoomIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .modal-bg.closing .modal-sheet {
+    animation: modalZoomOut 0.18s ease-in both;
+  }
+}
+
+/* Auth card floating entrance & mode switches */
+.auth-overlay:not([hidden]) .auth-card {
+  animation: authCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#authMainFields:not([hidden]),
+#authOtpPanel:not([hidden]),
+#authRecoveryWrap:not([hidden]),
+#authNameWrap:not([hidden]),
+#authResetHelp:not([hidden]) {
+  animation: panelSoftIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Live DB update breathing pulse + theme spin */
+.db-chip.has-update {
+  animation: dbPulseGlow 2.1s ease-in-out infinite;
+}
+.icon-btn.theme-spin {
+  animation: themeSpinPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Crisp SVG blueprint morph-in */
+.svg-preview-host svg {
+  animation: svgBlueprintIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Toast spring entrance */
+.toast.show {
+  animation: toastSpringIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Tactile button, card & chip micro-interactions */
+.btn,
+.icon-btn,
+.seg-btn,
+.kpi-card,
+.export-opt,
+.db-chip {
+  transition:
+    transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease,
+    color 0.16s ease;
+}
+.btn:active:not(:disabled),
+.seg-btn:active:not(:disabled),
+.kpi-card:active,
+.export-opt:active,
+.db-chip:active {
+  transform: scale(0.955);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled),
+  .kpi-card:hover,
+  .export-opt:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Smooth accordion / notice bars */
+.notice-bar:not([hidden]),
+.db-update-banner:not([hidden]),
+.auth-msg:not([hidden]) {
+  animation: panelSoftIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

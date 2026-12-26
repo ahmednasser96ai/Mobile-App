@@ -216,6 +216,12 @@ function toggleTheme() {
   STATE.prefs.theme = curDark ? 'light' : 'dark';
   savePrefs(STATE.prefs);
   applyTheme(STATE.prefs.theme);
+  const tb = $('btnTheme');
+  if (tb) {
+    tb.classList.remove('theme-spin');
+    void tb.offsetWidth;
+    tb.classList.add('theme-spin');
+  }
 }
 
 // ---------------- Populate Dynamic Selects from Single Catalog ----------------
@@ -338,9 +344,19 @@ function getDefs() {
 }
 
 // ---------------- Modal & Navigation Management (with Back button + Esc) ----------------
+const _modalCloseTimers = new Map();
+let _lastActiveTab = 'po';
+
 function openModal(id) {
   const el = $(id);
-  if (!el || el.classList.contains('open')) return;
+  if (!el) return;
+  const pending = _modalCloseTimers.get(id);
+  if (pending) {
+    clearTimeout(pending);
+    _modalCloseTimers.delete(id);
+  }
+  el.classList.remove('closing');
+  if (el.classList.contains('open')) return;
   el.classList.add('open');
   if (history.pushState) {
     history.pushState({ modal: id }, '');
@@ -350,14 +366,20 @@ function openModal(id) {
 function closeModal(id, fromPop = false) {
   const el = $(id);
   if (!el || !el.classList.contains('open')) return;
-  el.classList.remove('open');
+  if (_modalCloseTimers.has(id)) return;
   if (!fromPop && history.state && history.state.modal === id) {
     history.back();
   }
+  el.classList.add('closing');
+  const timer = setTimeout(() => {
+    el.classList.remove('open', 'closing');
+    _modalCloseTimers.delete(id);
+  }, 190);
+  _modalCloseTimers.set(id, timer);
 }
 
 function closeTopModal(fromPop = false) {
-  const openModals = [...document.querySelectorAll('.modal-bg.open')].filter(m => m.id !== 'mdlConfirm' && m.id !== 'mdlSheetPicker');
+  const openModals = [...document.querySelectorAll('.modal-bg.open')].filter(m => !m.classList.contains('closing') && m.id !== 'mdlConfirm' && m.id !== 'mdlSheetPicker');
   if (openModals.length === 0) return false;
   closeModal(openModals[openModals.length - 1].id, fromPop);
   return true;
@@ -381,15 +403,29 @@ function switchTab(id) {
   if (id === 'admin' && !STATE.isAdminUnlocked) {
     id = 'po';
   }
+  const prevIdx = validTabs.indexOf(_lastActiveTab);
+  const nextIdx = validTabs.indexOf(id);
+  const isRtl = document.documentElement.dir === 'rtl';
+  const dirClass = prevIdx === nextIdx
+    ? ''
+    : ((nextIdx > prevIdx) !== isRtl ? 'slide-from-right' : 'slide-from-left');
+  _lastActiveTab = id;
+
   haptic(8);
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.remove('active', 'slide-from-right', 'slide-from-left');
+  });
   document.querySelectorAll('.nav-btn').forEach(b => {
     const active = b.dataset.tab === id;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', active ? 'true' : 'false');
   });
   const target = $('tab-' + id);
-  if (target) target.classList.add('active');
+  if (target) {
+    void target.offsetWidth;
+    if (dirClass) target.classList.add(dirClass);
+    target.classList.add('active');
+  }
   STATE.prefs.lastTab = id;
   savePrefs(STATE.prefs);
   if (id === 'db') renderDbSearch();
@@ -3090,14 +3126,14 @@ function bindEvents() {
   $('btnExportMissingSap')?.addEventListener('click', exportMissingSapRequest);
   $('btnExpCsv').addEventListener('click', () => { closeModal('mdlExport'); exportPoCsv(); });
   $('btnShareWa').addEventListener('click', () => { closeModal('mdlExport'); shareWhatsAppSummary(); });
-  $('btnExpSubmittal')?.addEventListener('click', () => { closeModal('mdlExport'); setTimeout(printTechnicalSubmittal, 100); });
+  $('btnExpSubmittal')?.addEventListener('click', () => { closeModal('mdlExport'); setTimeout(printTechnicalSubmittal, 260); });
   $('btnPrintPo').addEventListener('click', () => {
     closeModal('mdlExport');
     setTimeout(() => {
       const native = getNativeBridge();
       if (native && typeof native.printPage === 'function') native.printPage();
       else window.print();
-    }, 120);
+    }, 260);
   });
   $('btnCopyAllSap').addEventListener('click', copyAllMatchedSapCodes);
   $('btnCopyBom')?.addEventListener('click', () => {
